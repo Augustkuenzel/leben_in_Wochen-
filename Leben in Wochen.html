@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Leben in Wochen</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+  --ink: #0F1115;
+  --paper: #171A21;
+  --paper-raised: #1E222B;
+  --amber: #E8A24C;
+  --amber-dim: #6B5230;
+  --coral: #FF6B4A;
+  --sage: #7FA88F;
+  --muted-cell: #232733;
+  --line: #2A2F3B;
+  --text: #F2EFE9;
+  --text-muted: #868C9C;
+  --text-faint: #4E5364;
+
+  --cat-schule: #7FA88F;
+  --cat-sport: #FF6B4A;
+  --cat-privat: #E8A24C;
+  --cat-kreativ: #9C8CD8;
+  --cat-sonstiges: #6B93B0;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--ink); }
+
+.lw-root {
+  background: var(--ink);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+.lw-inner { max-width: 940px; margin: 0 auto; padding: 40px 24px 64px; }
+
+.lw-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sage);
+  margin-bottom: 10px;
+}
+
+.lw-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.lw-topbar-email { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-faint); }
+
+.lw-hero-num {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: clamp(48px, 9vw, 84px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.lw-hero-sub { font-size: 15px; color: var(--text-muted); margin-top: 10px; max-width: 560px; }
+
+.lw-setup, .lw-auth-box { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-top: 28px; max-width: 420px; }
+.lw-setup h3, .lw-auth-box h3 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 19px; margin: 0 0 4px; }
+.lw-setup p, .lw-auth-box p { color: var(--text-muted); font-size: 13.5px; margin: 0 0 16px; }
+
+.lw-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.lw-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.lw-field label { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.lw-field input, .lw-field select {
+  background: var(--paper-raised); border: 1px solid var(--line); border-radius: 8px;
+  color: var(--text); padding: 9px 11px; font-family: 'Inter', sans-serif; font-size: 14px; width: 100%;
+}
+.lw-field input:focus, .lw-field select:focus { outline: 2px solid var(--sage); outline-offset: 1px; }
+
+.lw-btn {
+  background: var(--amber); color: #1A1204; border: none; border-radius: 8px;
+  padding: 10px 18px; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 14px;
+  cursor: pointer; transition: transform 0.12s ease, background 0.12s ease;
+}
+.lw-btn:hover { transform: translateY(-1px); background: #f0af5c; }
+.lw-btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--text-muted); }
+.lw-btn-ghost:hover { background: var(--paper-raised); color: var(--text); }
+.lw-btn-small {
+  background: var(--paper-raised); color: var(--text-muted); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif;
+}
+.lw-btn-link { background: none; border: none; color: var(--sage); cursor: pointer; font-size: 13px; padding: 0; text-decoration: underline; }
+
+.lw-error { color: var(--coral); font-size: 13px; margin-top: 8px; }
+.lw-notice { color: var(--sage); font-size: 13px; margin-top: 8px; }
+
+.lw-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 24px; }
+.lw-stat { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.lw-stat .n { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; color: var(--amber); }
+.lw-stat .l { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+.lw-tree-wrap { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; margin-top: 24px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.lw-tree-svg { width: 140px; height: 154px; flex-shrink: 0; }
+.lw-tree-info { flex: 1; min-width: 200px; }
+.lw-tree-stage { font-family: 'Fraunces', serif; font-weight: 600; font-size: 18px; }
+.lw-tree-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.lw-tree-bar { height: 6px; background: var(--muted-cell); border-radius: 4px; overflow: hidden; margin-top: 10px; max-width: 260px; }
+.lw-tree-bar-fill { height: 100%; background: linear-gradient(90deg, var(--sage), var(--amber)); transition: width 0.4s ease; }
+
+.lw-countdown { background: linear-gradient(135deg, var(--paper) 0%, var(--paper-raised) 100%); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; margin-top: 24px; }
+.lw-countdown-label { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sage); }
+.lw-countdown-title { font-family: 'Fraunces', serif; font-weight: 600; font-size: 20px; margin: 4px 0 16px; }
+.lw-countdown-digits { display: flex; gap: 20px; flex-wrap: wrap; }
+.lw-cd-unit { text-align: left; }
+.lw-cd-unit .v { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: clamp(28px, 5vw, 42px); color: var(--amber); line-height: 1; }
+.lw-cd-unit .u { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+
+.lw-section-title { font-family: 'Fraunces', serif; font-weight: 600; font-size: 22px; margin: 44px 0 4px; }
+.lw-section-sub { color: var(--text-muted); font-size: 13.5px; margin-bottom: 18px; }
+
+.lw-grid-wrap { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px; overflow-x: auto; }
+.lw-grid { display: grid; grid-template-columns: repeat(52, 6px); gap: 2px; width: max-content; }
+.lw-cell { width: 6px; height: 6px; border-radius: 1.5px; background: var(--muted-cell); position: relative; }
+.lw-cell.lived { background: var(--amber-dim); }
+.lw-cell.current { background: var(--coral); box-shadow: 0 0 0 2px rgba(255,107,74,0.35); }
+.lw-cell.goal-done { box-shadow: 0 0 0 2px var(--amber); }
+.lw-cell.goal-overdue { box-shadow: 0 0 0 2px var(--coral); }
+.lw-cell.goal-top { box-shadow: 0 0 0 2px var(--text); }
+.lw-cell:hover::after {
+  content: attr(data-tip); position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  background: #05070A; color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 11px;
+  font-family: 'JetBrains Mono', monospace; white-space: nowrap; z-index: 5; pointer-events: none; border: 1px solid var(--line);
+}
+.lw-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; font-size: 12px; color: var(--text-muted); }
+.lw-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lw-legend i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+.lw-goals-layout { display: grid; grid-template-columns: 300px 1fr; gap: 18px; margin-top: 18px; }
+@media (max-width: 680px) { .lw-goals-layout { grid-template-columns: 1fr; } }
+
+.lw-goal-form { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 18px; align-self: start; }
+.lw-goal-form h4 { font-family: 'Fraunces', serif; font-size: 16px; margin: 0 0 14px; font-weight: 600; }
+
+.lw-goal-list { display: flex; flex-direction: column; gap: 8px; }
+
+.lw-goal-card { background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--cat-sonstiges); border-radius: 12px; padding: 13px 15px; }
+.lw-goal-card.top { border-left-width: 4px; box-shadow: 0 0 0 1px rgba(242,239,233,0.15); }
+.lw-goal-card.done { opacity: 0.6; }
+.lw-goal-top-row { display: flex; align-items: flex-start; gap: 12px; }
+
+.lw-check {
+  width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--sage); background: transparent;
+  cursor: pointer; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center;
+  color: var(--ink); font-size: 13px;
+}
+.lw-check.checked { background: var(--amber); border-color: var(--amber); }
+
+.lw-star { background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text-faint); flex-shrink: 0; padding: 2px; }
+.lw-star.active { color: var(--amber); }
+
+.lw-goal-body { flex: 1; min-width: 0; }
+.lw-goal-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lw-goal-title { font-weight: 600; font-size: 14.5px; }
+.lw-goal-card.done .lw-goal-title { text-decoration: line-through; }
+.lw-cat-badge { font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 20px; color: var(--ink); font-weight: 700; }
+.lw-goal-meta { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+.lw-goal-meta.overdue { color: var(--coral); }
+.lw-goal-meta.done-meta { color: var(--amber); }
+.lw-del { background: none; border: none; color: var(--text-faint); cursor: pointer; font-size: 16px; padding: 2px 4px; flex-shrink: 0; }
+.lw-del:hover { color: var(--coral); }
+
+.lw-subtasks { margin-top: 10px; padding-left: 2px; }
+.lw-subtask-progress { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-faint); margin-bottom: 6px; }
+.lw-subtask-bar { height: 4px; background: var(--muted-cell); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+.lw-subtask-bar-fill { height: 100%; background: var(--sage); }
+.lw-subtask-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.lw-subtask-row input[type="checkbox"] { accent-color: var(--sage); width: 15px; height: 15px; cursor: pointer; }
+.lw-subtask-text { font-size: 13px; flex: 1; }
+.lw-subtask-row.done .lw-subtask-text { text-decoration: line-through; color: var(--text-faint); }
+.lw-subtask-del { background: none; border: none; color: var(--text-faint); cursor: pointer; font-size: 13px; }
+.lw-subtask-add { display: flex; gap: 6px; margin-top: 6px; }
+.lw-subtask-add input {
+  flex: 1; background: var(--paper-raised); border: 1px solid var(--line); border-radius: 6px;
+  color: var(--text); padding: 6px 8px; font-size: 12.5px;
+}
+
+.lw-empty { color: var(--text-faint); font-size: 13.5px; padding: 20px; text-align: center; }
+.lw-hidden { display: none !important; }
+.lw-loading { color: var(--text-muted); font-size: 13.5px; padding: 20px 0; }
+
+.lw-confetti-piece { position: fixed; width: 6px; height: 10px; pointer-events: none; z-index: 9999; border-radius: 2px; animation: lw-confetti-fly 0.85s ease-out forwards; }
+@keyframes lw-confetti-fly { to { transform: translate(var(--dx), var(--dy)) rotate(400deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="lw-root">
+  <div class="lw-inner">
+
+    <!-- AUTH SCREEN -->
+    <div id="lw-auth-view">
+      <div class="lw-eyebrow">Leben in Wochen</div>
+      <div class="lw-hero-num">Willkommen.</div>
+      <div class="lw-hero-sub">Melde dich an, um dein Raster und deine Ziele zu speichern — geräteübergreifend, für immer.</div>
+      <div class="lw-auth-box">
+        <h3 id="lw-auth-title">Einloggen</h3>
+        <p id="lw-auth-sub">Noch keinen Account? <button class="lw-btn-link" id="lw-auth-switch">Registrieren</button></p>
+        <div class="lw-field"><label for="lw-auth-email">E-Mail</label><input type="email" id="lw-auth-email" /></div>
+        <div class="lw-field"><label for="lw-auth-pass">Passwort</label><input type="password" id="lw-auth-pass" /></div>
+        <button class="lw-btn" id="lw-auth-submit" style="width:100%">Einloggen</button>
+        <div class="lw-error lw-hidden" id="lw-auth-error"></div>
+        <div class="lw-notice lw-hidden" id="lw-auth-notice"></div>
+      </div>
+    </div>
+
+    <!-- BIRTHDATE SETUP -->
+    <div id="lw-setup-view" class="lw-hidden">
+      <div class="lw-eyebrow">Leben in Wochen</div>
+      <div class="lw-hero-num">Fang an.</div>
+      <div class="lw-hero-sub">Trag dein Geburtsdatum ein. Daraus bauen wir dein Wochenraster und den Ort, an dem deine Ziele sichtbar bleiben.</div>
+      <div class="lw-setup">
+        <h3>Los geht's</h3>
+        <p>Nur einmal nötig — bleibt gespeichert, auch auf anderen Geräten.</p>
+        <div class="lw-field"><label for="lw-birth">Geburtsdatum</label><input type="date" id="lw-birth" /></div>
+        <div class="lw-field"><label for="lw-exp">Bis Alter (Jahre)</label><input type="number" id="lw-exp" value="90" min="1" max="110" /></div>
+        <button class="lw-btn" id="lw-start-btn" style="width:100%">Grid erstellen</button>
+      </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="lw-main-view" class="lw-hidden">
+      <div class="lw-topbar">
+        <div class="lw-eyebrow">Leben in Wochen</div>
+        <div>
+          <span class="lw-topbar-email" id="lw-user-email"></span>
+          <button class="lw-btn-small" id="lw-logout-btn" style="margin-left:10px">Abmelden</button>
+        </div>
+      </div>
+      <div class="lw-hero-num" id="lw-weeks-lived">–</div>
+      <div class="lw-hero-sub" id="lw-hero-sub">Wochen gelebt, seit du angefangen hast zu zählen.</div>
+
+      <div class="lw-stats" id="lw-stats"></div>
+
+      <div class="lw-tree-wrap">
+        <svg class="lw-tree-svg" id="lw-tree-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="lw-tree-info">
+          <div class="lw-tree-stage" id="lw-tree-stage">–</div>
+          <div class="lw-tree-sub" id="lw-tree-sub">Er wächst mit jedem Ziel, das du erreichst.</div>
+          <div class="lw-tree-bar"><div class="lw-tree-bar-fill" id="lw-tree-bar-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="lw-countdown lw-hidden" id="lw-countdown">
+        <div class="lw-countdown-label">Nächstes Ziel</div>
+        <div class="lw-countdown-title" id="lw-countdown-title">–</div>
+        <div class="lw-countdown-digits" id="lw-countdown-digits"></div>
+      </div>
+
+      <div class="lw-section-title">Dein Raster</div>
+      <div class="lw-section-sub">Farbe = Kategorie deines Ziels. Weißer Ring = Top-Priorität. Gold = erreicht, Rot = überfällig.</div>
+      <div class="lw-grid-wrap">
+        <div class="lw-grid" id="lw-grid"></div>
+        <div class="lw-legend" id="lw-legend"></div>
+      </div>
+
+      <div class="lw-section-title">Ziele</div>
+      <div class="lw-section-sub">Setz Prioritäten mit dem Stern, teil große Ziele in Schritte auf, hak ab was fertig ist.</div>
+      <div class="lw-goals-layout">
+        <div class="lw-goal-form">
+          <h4>Neues Ziel</h4>
+          <div class="lw-field"><label for="lw-goal-title">Was willst du schaffen?</label><input type="text" id="lw-goal-title" placeholder="z.B. Realschulabschluss" maxlength="80" /></div>
+          <div class="lw-field"><label for="lw-goal-cat">Kategorie</label><select id="lw-goal-cat"></select></div>
+          <div class="lw-field"><label for="lw-goal-date">Zieldatum (optional)</label><input type="date" id="lw-goal-date" /></div>
+          <button class="lw-btn" id="lw-add-goal-btn" style="width:100%">Ziel hinzufügen</button>
+        </div>
+        <div><div class="lw-goal-list" id="lw-goal-list"></div></div>
+      </div>
+
+      <div style="margin-top:40px"><button class="lw-btn lw-btn-ghost" id="lw-reset-btn">Geburtsdatum ändern</button></div>
+    </div>
+
+    <div id="lw-loading" class="lw-loading">Lädt…</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ============================================================
+  // KONFIGURATION — hier deine eigenen Supabase-Werte eintragen.
+  // Zu finden in Supabase unter: Project Settings -> API
+  // ============================================================
+  const SUPABASE_URL = 'https://rlmnypgfasqsshfanjao.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJsbW55cGdmYXNxc3NoZmFuamFvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNjgyNDYsImV4cCI6MjA5ODc0NDI0Nn0.jivZInP23Ypl93QqV2X1MfT7nHh0Wot3SajnyGJe0-I';
+  // ============================================================
+
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  const CATEGORIES = [
+    { id: 'schule', label: 'Schule', color: 'var(--cat-schule)' },
+    { id: 'sport', label: 'Sport', color: 'var(--cat-sport)' },
+    { id: 'privat', label: 'Privat', color: 'var(--cat-privat)' },
+    { id: 'kreativ', label: 'Kreativ', color: 'var(--cat-kreativ)' },
+    { id: 'sonstiges', label: 'Sonstiges', color: 'var(--cat-sonstiges)' },
+  ];
+
+  let session = null;
+  let profile = null;
+  let goals = [];
+  let countdownTimer = null;
+  let authMode = 'login'; // or 'signup'
+
+  const $ = (id) => document.getElementById(id);
+  const catById = (id) => CATEGORIES.find(c => c.id === id) || CATEGORIES[4];
+
+  function todayUTC() { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); }
+  function parseDate(str) { const [y, m, d] = str.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); }
+  function fmtDate(d) { return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+  function weeksBetween(a, b) { return Math.floor((b - a) / WEEK_MS); }
+
+  function fullMoonsBetween(a, b) {
+    const synodic = 29.530588 * DAY_MS;
+    const ref = new Date(Date.UTC(2000, 0, 6)).getTime();
+    const startK = Math.ceil((a.getTime() - ref) / synodic);
+    const endK = Math.floor((b.getTime() - ref) / synodic);
+    return Math.max(0, endK - startK + 1);
+  }
+
+  function burstConfetti(x, y) {
+    const colors = ['#E8A24C', '#FF6B4A', '#7FA88F', '#9C8CD8', '#6B93B0', '#F2EFE9'];
+    for (let i = 0; i < 18; i++) {
+      const el = document.createElement('div');
+      el.className = 'lw-confetti-piece';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 40 + Math.random() * 90;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist - 50;
+      el.style.setProperty('--dx', dx + 'px');
+      el.style.setProperty('--dy', dy + 'px');
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+  }
+
+  function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function uid(prefix) { return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7); }
+
+  // ---------- AUTH ----------
+  $('lw-auth-switch').addEventListener('click', () => {
+    authMode = authMode === 'login' ? 'signup' : 'login';
+    $('lw-auth-title').textContent = authMode === 'login' ? 'Einloggen' : 'Registrieren';
+    $('lw-auth-submit').textContent = authMode === 'login' ? 'Einloggen' : 'Registrieren';
+    $('lw-auth-switch').textContent = authMode === 'login' ? 'Registrieren' : 'Einloggen';
+    $('lw-auth-sub').firstChild.textContent = authMode === 'login' ? 'Noch keinen Account? ' : 'Schon einen Account? ';
+    $('lw-auth-error').classList.add('lw-hidden');
+    $('lw-auth-notice').classList.add('lw-hidden');
+  });
+
+  $('lw-auth-submit').addEventListener('click', async () => {
+    const email = $('lw-auth-email').value.trim();
+    const password = $('lw-auth-pass').value;
+    $('lw-auth-error').classList.add('lw-hidden');
+    $('lw-auth-notice').classList.add('lw-hidden');
+    if (!email || !password) return;
+
+    if (authMode === 'signup') {
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if (error) { $('lw-auth-error').textContent = error.message; $('lw-auth-error').classList.remove('lw-hidden'); return; }
+      if (data.session) { session = data.session; onLoggedIn(); }
+      else { $('lw-auth-notice').textContent = 'Fast fertig — bitte bestätige deine E-Mail-Adresse über den Link, den wir dir geschickt haben.'; $('lw-auth-notice').classList.remove('lw-hidden'); }
+    } else {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) { $('lw-auth-error').textContent = error.message; $('lw-auth-error').classList.remove('lw-hidden'); return; }
+      session = data.session; onLoggedIn();
+    }
+  });
+
+  $('lw-logout-btn').addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    session = null; profile = null; goals = [];
+    $('lw-main-view').classList.add('lw-hidden');
+    $('lw-setup-view').classList.add('lw-hidden');
+    $('lw-auth-view').classList.remove('lw-hidden');
+  });
+
+  async function onLoggedIn() {
+    $('lw-auth-view').classList.add('lw-hidden');
+    $('lw-user-email').textContent = session.user.email;
+    await loadProfileAndGoals();
+    render();
+  }
+
+  // ---------- DATA ----------
+  async function loadProfileAndGoals() {
+    const { data: profileRows } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+    profile = profileRows || null;
+    const { data: goalRows } = await supabase.from('goals').select('*').eq('user_id', session.user.id).order('created_at', { ascending: true });
+    goals = (goalRows || []).map(g => ({
+      id: g.id, title: g.title, date: g.date, category: g.category,
+      done: g.done, doneAt: g.done_at, top: g.top, subtasks: g.subtasks || []
+    }));
+  }
+
+  async function saveProfile() {
+    await supabase.from('profiles').upsert({ id: session.user.id, birth: profile.birth, expectancy: profile.expectancy });
+  }
+
+  async function insertGoal(g) {
+    const { data, error } = await supabase.from('goals').insert({
+      user_id: session.user.id, title: g.title, date: g.date, category: g.category,
+      done: g.done, done_at: g.doneAt, top: g.top, subtasks: g.subtasks
+    }).select().single();
+    if (!error && data) g.id = data.id;
+  }
+
+  async function updateGoal(g) {
+    await supabase.from('goals').update({
+      title: g.title, date: g.date, category: g.category,
+      done: g.done, done_at: g.doneAt, top: g.top, subtasks: g.subtasks
+    }).eq('id', g.id);
+  }
+
+  async function deleteGoalRow(id) {
+    await supabase.from('goals').delete().eq('id', id);
+  }
+
+  function populateCatSelect() { $('lw-goal-cat').innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.label}</option>`).join(''); }
+
+  // ---------- RENDER ---------- (identisch zur bisherigen Logik, jetzt Supabase-gestützt)
+  function render() {
+    if (!profile || !profile.birth) {
+      $('lw-setup-view').classList.remove('lw-hidden');
+      $('lw-main-view').classList.add('lw-hidden');
+      return;
+    }
+    $('lw-setup-view').classList.add('lw-hidden');
+    $('lw-main-view').classList.remove('lw-hidden');
+
+    const birth = parseDate(profile.birth);
+    const today = todayUTC();
+    const expectancyYears = profile.expectancy || 90;
+    const totalWeeks = expectancyYears * 52;
+    const weeksLived = Math.max(0, weeksBetween(birth, today));
+    const weeksLeft = Math.max(0, totalWeeks - weeksLived);
+    const pctLived = Math.min(100, ((weeksLived / totalWeeks) * 100)).toFixed(1);
+    const endDate = new Date(birth.getTime() + totalWeeks * WEEK_MS);
+
+    $('lw-weeks-lived').textContent = weeksLived.toLocaleString('de-DE');
+    $('lw-hero-sub').textContent = `Wochen gelebt von geschätzt ${totalWeeks.toLocaleString('de-DE')} — das sind ${pctLived}% deiner geplanten Zeit.`;
+
+    const weekendsLeft = weeksLeft;
+    const summersLeft = Math.max(0, expectancyYears - (today.getUTCFullYear() - birth.getUTCFullYear()));
+    const moonsLeft = fullMoonsBetween(today, endDate);
+    const openGoals = goals.filter(g => !g.done).length;
+    const doneGoals = goals.filter(g => g.done).length;
+
+    $('lw-stats').innerHTML = [
+      [weeksLeft.toLocaleString('de-DE'), 'Wochen übrig'],
+      [weekendsLeft.toLocaleString('de-DE'), 'Wochenenden übrig'],
+      [summersLeft.toLocaleString('de-DE'), 'Sommer übrig'],
+      [moonsLeft.toLocaleString('de-DE'), 'Vollmonde übrig'],
+      [openGoals, 'offene Ziele'],
+      [doneGoals, 'erreichte Ziele'],
+    ].map(([n, l]) => `<div class="lw-stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+
+    renderTree();
+    renderCountdown(today);
+    renderGrid(birth, today, expectancyYears, weeksLived);
+    renderLegend();
+    renderGoals(today);
+  }
+
+  const TREE_STAGES = ['Keim', 'Sprössling', 'Setzling', 'Junger Baum', 'Kräftiger Baum', 'Voller Blütenbaum'];
+  const BLOSSOM_SPOTS = [
+    [72,68],[128,64],[52,92],[148,88],[100,50],[85,96],[115,100],
+    [62,116],[138,116],[100,80],[42,104],[158,104],[100,110],[72,132],[128,132]
+  ];
+
+  function svgDefs() {
+    return `<defs>
+      <linearGradient id="lwTrunk" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#8a6a42"/><stop offset="55%" stop-color="#6B5230"/><stop offset="100%" stop-color="#43331c"/>
+      </linearGradient>
+      <radialGradient id="lwLeafA" cx="35%" cy="28%" r="75%">
+        <stop offset="0%" stop-color="#a8d0b4"/><stop offset="55%" stop-color="#6F9C7F"/><stop offset="100%" stop-color="#456552"/>
+      </radialGradient>
+      <radialGradient id="lwLeafB" cx="35%" cy="28%" r="75%">
+        <stop offset="0%" stop-color="#8fbb9d"/><stop offset="55%" stop-color="#598968"/><stop offset="100%" stop-color="#39543f"/>
+      </radialGradient>
+      <radialGradient id="lwBlossom" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#FCD79E"/><stop offset="100%" stop-color="#E8A24C"/>
+      </radialGradient>
+      <filter id="lwSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.5"/></filter>
+    </defs>`;
+  }
+  function trunkPath(bottomY, topY, baseW, topW, bend) {
+    const mid = (bottomY + topY) / 2;
+    return `M ${100 - baseW},${bottomY} Q ${100 - baseW + bend},${mid} ${100 - topW + bend},${topY} L ${100 + topW + bend},${topY} Q ${100 + baseW + bend},${mid} ${100 + baseW},${bottomY} Z`;
+  }
+  function leafCluster(cx, cy, r, grad) {
+    return `<circle cx="${cx - r * 0.5}" cy="${cy + r * 0.32}" r="${r * 0.62}" fill="url(#${grad})" opacity="0.92"/>
+      <circle cx="${cx + r * 0.55}" cy="${cy + r * 0.28}" r="${r * 0.58}" fill="url(#${grad})" opacity="0.92"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${grad})"/>`;
+  }
+  function groundAndGrass() {
+    return `<ellipse cx="100" cy="204" rx="46" ry="6" fill="#05070A" opacity="0.45" filter="url(#lwSoft)"/>
+      <path d="M64,206 q3,-11 6,0" stroke="#598968" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M76,207 q3,-8 6,0" stroke="#456552" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M122,207 q3,-8 6,0" stroke="#598968" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M132,206 q3,-11 6,0" stroke="#456552" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  }
+  function blossoms(count) {
+    if (count <= 0) return '';
+    const n = Math.min(count, BLOSSOM_SPOTS.length);
+    let s = '';
+    for (let i = 0; i < n; i++) { const [x, y] = BLOSSOM_SPOTS[i]; s += `<circle cx="${x}" cy="${y}" r="4.2" fill="url(#lwBlossom)"/><circle cx="${x}" cy="${y}" r="1.3" fill="#7a4f1a"/>`; }
+    return s;
+  }
+  function treeSvgForStage(stage, blossomCount) {
+    let svg = svgDefs() + groundAndGrass();
+    if (stage === 0) {
+      svg += `<ellipse cx="100" cy="200" rx="14" ry="5" fill="#3a2f1e" opacity="0.6"/>
+        <path d="M100,200 Q98,186 100,178" stroke="#598968" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="93" cy="180" rx="7" ry="4.5" fill="url(#lwLeafA)" transform="rotate(-25 93 180)"/>
+        <ellipse cx="107" cy="182" rx="7" ry="4.5" fill="url(#lwLeafB)" transform="rotate(25 107 182)"/>`;
+    } else if (stage === 1) {
+      svg += `<path d="${trunkPath(205, 158, 4, 2.2, 3)}" fill="url(#lwTrunk)"/>`;
+      svg += leafCluster(88, 152, 12, 'lwLeafA'); svg += leafCluster(112, 156, 11, 'lwLeafB');
+    } else if (stage === 2) {
+      svg += `<path d="${trunkPath(205, 128, 6, 3, 5)}" fill="url(#lwTrunk)"/>
+        <path d="M100,150 Q78,140 66,128" stroke="url(#lwTrunk)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M102,148 Q124,138 134,128" stroke="url(#lwTrunk)" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      svg += leafCluster(100, 122, 22, 'lwLeafA'); svg += leafCluster(66, 128, 15, 'lwLeafB'); svg += leafCluster(134, 128, 15, 'lwLeafB');
+    } else if (stage === 3) {
+      svg += `<path d="${trunkPath(205, 105, 9, 4, 6)}" fill="url(#lwTrunk)"/>
+        <path d="M100,130 Q72,118 58,100" stroke="url(#lwTrunk)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M102,128 Q130,116 142,100" stroke="url(#lwTrunk)" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+      svg += leafCluster(100, 92, 32, 'lwLeafA'); svg += leafCluster(58, 100, 20, 'lwLeafB'); svg += leafCluster(142, 100, 20, 'lwLeafB'); svg += leafCluster(100, 128, 20, 'lwLeafA');
+    } else if (stage === 4) {
+      svg += `<path d="${trunkPath(205, 92, 12, 5, 7)}" fill="url(#lwTrunk)"/>
+        <path d="M100,118 Q66,104 48,84" stroke="url(#lwTrunk)" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M102,116 Q136,102 152,84" stroke="url(#lwTrunk)" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      svg += leafCluster(100, 76, 38, 'lwLeafA'); svg += leafCluster(48, 88, 24, 'lwLeafB'); svg += leafCluster(152, 88, 24, 'lwLeafB'); svg += leafCluster(100, 116, 26, 'lwLeafA');
+    } else {
+      svg += `<path d="${trunkPath(205, 88, 13, 5, 7)}" fill="url(#lwTrunk)"/>
+        <path d="M100,112 Q62,98 42,78" stroke="url(#lwTrunk)" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M102,110 Q140,96 160,78" stroke="url(#lwTrunk)" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      svg += leafCluster(100, 68, 42, 'lwLeafA'); svg += leafCluster(42, 82, 27, 'lwLeafB'); svg += leafCluster(160, 82, 27, 'lwLeafB');
+      svg += leafCluster(100, 112, 30, 'lwLeafA'); svg += leafCluster(70, 108, 18, 'lwLeafB'); svg += leafCluster(130, 108, 18, 'lwLeafB');
+    }
+    if (stage >= 2) svg += blossoms(blossomCount);
+    return svg;
+  }
+  function renderTree() {
+    const doneGoals = goals.filter(g => g.done).length;
+    const doneSubtasks = goals.reduce((sum, g) => sum + (g.subtasks || []).filter(s => s.done).length, 0);
+    const points = doneGoals * 3 + doneSubtasks;
+    const thresholds = [0, 3, 9, 18, 30, 45];
+    let stage = 0;
+    for (let i = 0; i < thresholds.length; i++) { if (points >= thresholds[i]) stage = i; }
+    const nextThreshold = thresholds[stage + 1];
+    const prevThreshold = thresholds[stage];
+    const pct = nextThreshold ? Math.min(100, Math.round(((points - prevThreshold) / (nextThreshold - prevThreshold)) * 100)) : 100;
+    $('lw-tree-svg').innerHTML = treeSvgForStage(stage, doneGoals);
+    $('lw-tree-stage').textContent = TREE_STAGES[stage];
+    $('lw-tree-bar-fill').style.width = pct + '%';
+    $('lw-tree-sub').textContent = nextThreshold ? `${points} Wachstumspunkte · noch ${nextThreshold - points} bis zur nächsten Stufe` : `${points} Wachstumspunkte · voll erblüht 🌸`;
+  }
+
+  function renderCountdown(today) {
+    const box = $('lw-countdown');
+    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+    const openGoals = goals.filter(g => !g.done && g.date && parseDate(g.date) >= today);
+    openGoals.sort((a, b) => { if (a.top !== b.top) return a.top ? -1 : 1; return a.date.localeCompare(b.date); });
+    const upcoming = openGoals[0];
+    if (!upcoming) { box.classList.add('lw-hidden'); return; }
+    box.classList.remove('lw-hidden');
+    const cat = catById(upcoming.category);
+    $('lw-countdown-title').innerHTML = `${upcoming.top ? '⭐ ' : ''}${escapeHtml(upcoming.title)} <span class="lw-cat-badge" style="background:${cat.color}">${cat.label}</span>`;
+    const targetDate = parseDate(upcoming.date);
+    const target = new Date(targetDate.getTime() + DAY_MS - 1);
+    function tick() {
+      const now = new Date();
+      let diff = target.getTime() - now.getTime();
+      if (diff < 0) diff = 0;
+      const days = Math.floor(diff / DAY_MS);
+      const hours = Math.floor((diff % DAY_MS) / (60 * 60 * 1000));
+      const mins = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
+      const secs = Math.floor((diff % (60 * 1000)) / 1000);
+      $('lw-countdown-digits').innerHTML = [[days, 'Tage'], [hours, 'Std'], [mins, 'Min'], [secs, 'Sek']]
+        .map(([v, u]) => `<div class="lw-cd-unit"><div class="v">${String(v).padStart(2, '0')}</div><div class="u">${u}</div></div>`).join('');
+    }
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+  }
+
+  function renderLegend() {
+    const catSwatches = CATEGORIES.map(c => `<span><i style="background:${c.color}"></i>${c.label}</span>`).join('');
+    $('lw-legend').innerHTML = `<span><i style="background:var(--amber-dim)"></i>gelebt</span><span><i style="background:var(--coral)"></i>aktuelle Woche</span>${catSwatches}<span><i style="background:var(--muted-cell)"></i>kommt noch</span>`;
+  }
+
+  function renderGrid(birth, today, expectancyYears, weeksLived) {
+    const grid = $('lw-grid');
+    const totalWeeks = expectancyYears * 52;
+    const goalWeekMap = {};
+    goals.forEach(g => {
+      if (!g.date) return;
+      const gd = parseDate(g.date);
+      const idx = weeksBetween(birth, gd);
+      if (idx < 0 || idx >= totalWeeks) return;
+      let statusCls = g.top ? 'goal-top' : '';
+      if (g.done) statusCls = 'goal-done'; else if (gd < today) statusCls = 'goal-overdue';
+      goalWeekMap[idx] = { color: catById(g.category).color, statusCls, title: g.title };
+    });
+    let html = '';
+    for (let i = 0; i < totalWeeks; i++) {
+      const weekStart = new Date(birth.getTime() + i * WEEK_MS);
+      const age = (i / 52).toFixed(1);
+      let cls = 'lw-cell'; let style = ''; let tip = `Woche ${i + 1} · Alter ~${age}`;
+      if (goalWeekMap[i]) { cls += ' ' + goalWeekMap[i].statusCls; style = `background:${goalWeekMap[i].color}`; tip = `${goalWeekMap[i].title} · ${fmtDate(weekStart)}`; }
+      else if (i === weeksLived) { cls += ' current'; tip = `Jetzt · ${fmtDate(weekStart)}`; }
+      else if (i < weeksLived) { cls += ' lived'; }
+      html += `<div class="${cls}" style="${style}" data-tip="${tip.replace(/"/g, '&quot;')}"></div>`;
+    }
+    grid.innerHTML = html;
+  }
+
+  function renderGoals(today) {
+    const list = $('lw-goal-list');
+    if (goals.length === 0) { list.innerHTML = '<div class="lw-empty">Noch keine Ziele. Trag links dein erstes ein.</div>'; return; }
+    const sorted = [...goals].sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      if (a.top !== b.top) return a.top ? -1 : 1;
+      if (!a.date && !b.date) return 0; if (!a.date) return 1; if (!b.date) return -1;
+      return a.date.localeCompare(b.date);
+    });
+    list.innerHTML = sorted.map(g => {
+      const cat = catById(g.category);
+      let meta = 'Kein Zieldatum'; let metaCls = '';
+      if (g.done) { meta = g.doneAt ? `Erreicht am ${fmtDate(new Date(g.doneAt))}` : 'Erreicht'; metaCls = 'done-meta'; }
+      else if (g.date) {
+        const gd = parseDate(g.date); const wLeft = weeksBetween(today, gd);
+        if (gd < today) { meta = `Fällig war ${fmtDate(gd)}`; metaCls = 'overdue'; } else { meta = `${fmtDate(gd)} · noch ${wLeft} Wochen`; }
+      }
+      const subtasks = g.subtasks || [];
+      const doneCount = subtasks.filter(s => s.done).length;
+      const pct = subtasks.length ? Math.round((doneCount / subtasks.length) * 100) : 0;
+      const subtaskRows = subtasks.map(s => `
+        <div class="lw-subtask-row ${s.done ? 'done' : ''}">
+          <input type="checkbox" ${s.done ? 'checked' : ''} data-action="toggle-subtask" data-goal="${g.id}" data-sub="${s.id}" />
+          <div class="lw-subtask-text">${escapeHtml(s.text)}</div>
+          <button class="lw-subtask-del" data-action="delete-subtask" data-goal="${g.id}" data-sub="${s.id}">✕</button>
+        </div>`).join('');
+      return `
+        <div class="lw-goal-card ${g.done ? 'done' : ''} ${g.top ? 'top' : ''}" style="border-left-color:${cat.color}" data-id="${g.id}">
+          <div class="lw-goal-top-row">
+            <button class="lw-check ${g.done ? 'checked' : ''}" data-action="toggle" data-id="${g.id}">${g.done ? '✓' : ''}</button>
+            <div class="lw-goal-body">
+              <div class="lw-goal-title-row">
+                <button class="lw-star ${g.top ? 'active' : ''}" data-action="toggle-top" data-id="${g.id}" title="Top-Priorität">${g.top ? '★' : '☆'}</button>
+                <div class="lw-goal-title">${escapeHtml(g.title)}</div>
+                <span class="lw-cat-badge" style="background:${cat.color}">${cat.label}</span>
+              </div>
+              <div class="lw-goal-meta ${metaCls}">${meta}</div>
+              <div class="lw-subtasks">
+                ${subtasks.length ? `<div class="lw-subtask-progress">${doneCount}/${subtasks.length} Teilaufgaben</div><div class="lw-subtask-bar"><div class="lw-subtask-bar-fill" style="width:${pct}%"></div></div>${subtaskRows}` : ''}
+                <div class="lw-subtask-add">
+                  <input type="text" placeholder="Teilaufgabe hinzufügen…" maxlength="60" data-goal-input="${g.id}" />
+                  <button class="lw-btn-small" data-action="add-subtask" data-id="${g.id}">+</button>
+                </div>
+              </div>
+            </div>
+            <button class="lw-del" data-action="delete" data-id="${g.id}" aria-label="Ziel löschen">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ---------- SETUP EVENTS ----------
+  $('lw-start-btn').addEventListener('click', async () => {
+    const birth = $('lw-birth').value;
+    const exp = parseInt($('lw-exp').value, 10) || 90;
+    if (!birth) { $('lw-birth').focus(); return; }
+    profile = { birth, expectancy: exp };
+    await saveProfile();
+    render();
+  });
+
+  $('lw-reset-btn').addEventListener('click', async () => {
+    profile = null;
+    await supabase.from('profiles').delete().eq('id', session.user.id);
+    render();
+  });
+
+  // ---------- GOAL EVENTS ----------
+  $('lw-add-goal-btn').addEventListener('click', async () => {
+    const title = $('lw-goal-title').value.trim();
+    const date = $('lw-goal-date').value;
+    const category = $('lw-goal-cat').value || 'sonstiges';
+    if (!title) { $('lw-goal-title').focus(); return; }
+    const g = { id: uid('tmp'), title, date: date || null, category, done: false, doneAt: null, top: false, subtasks: [] };
+    goals.push(g);
+    $('lw-goal-title').value = ''; $('lw-goal-date').value = '';
+    render();
+    await insertGoal(g);
+  });
+
+  $('lw-goal-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const id = btn.dataset.id; const action = btn.dataset.action;
+
+    if (action === 'toggle') {
+      const g = goals.find(x => x.id === id);
+      if (g) {
+        g.done = !g.done; g.doneAt = g.done ? new Date().toISOString() : null;
+        if (g.done) { const r = btn.getBoundingClientRect(); burstConfetti(r.left + r.width / 2, r.top + r.height / 2); }
+        render(); await updateGoal(g);
+      }
+    } else if (action === 'delete') {
+      goals = goals.filter(x => x.id !== id);
+      render(); await deleteGoalRow(id);
+    } else if (action === 'toggle-top') {
+      const g = goals.find(x => x.id === id);
+      if (g) { g.top = !g.top; render(); await updateGoal(g); }
+    } else if (action === 'add-subtask') {
+      const input = document.querySelector(`input[data-goal-input="${id}"]`);
+      const text = input.value.trim();
+      if (!text) return;
+      const g = goals.find(x => x.id === id);
+      if (g) { g.subtasks.push({ id: uid('s'), text, done: false }); render(); await updateGoal(g); }
+    } else if (action === 'delete-subtask') {
+      const g = goals.find(x => x.id === btn.dataset.goal);
+      if (g) { g.subtasks = g.subtasks.filter(s => s.id !== btn.dataset.sub); render(); await updateGoal(g); }
+    }
+  });
+
+  $('lw-goal-list').addEventListener('change', async (e) => {
+    const cb = e.target.closest('input[data-action="toggle-subtask"]');
+    if (!cb) return;
+    const g = goals.find(x => x.id === cb.dataset.goal);
+    if (g) {
+      const s = g.subtasks.find(x => x.id === cb.dataset.sub);
+      if (s) {
+        s.done = cb.checked;
+        if (s.done) { const r = cb.getBoundingClientRect(); burstConfetti(r.left, r.top); }
+        render(); await updateGoal(g);
+      }
+    }
+  });
+
+  $('lw-goal-list').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('input[data-goal-input]')) {
+      const id = e.target.dataset.goalInput;
+      document.querySelector(`button[data-action="add-subtask"][data-id="${id}"]`).click();
+    }
+  });
+
+  // ---------- INIT ----------
+  (async function init() {
+    populateCatSelect();
+    const { data } = await supabase.auth.getSession();
+    $('lw-loading').classList.add('lw-hidden');
+    if (data.session) { session = data.session; onLoggedIn(); }
+    else { $('lw-auth-view').classList.remove('lw-hidden'); }
+  })();
+})();
+</script>
+</body>
+</html>
